@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rule tests</title>
+<style>
+  body { font: 16px/1.5 "Segoe UI", sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; color: #14213a; }
+  li { margin: .3rem 0; } .fail { color: #a3150f; font-weight: 700; } .ok { color: #44516a; }
+</style>
+</head>
+<body>
+<h1 id="summary">Running…</h1>
+<ul id="list"></ul>
+<script src="rules.js"></script>
+<script src="checker.js"></script>
+<script src="practice.js"></script>
+<script src="picture.js"></script>
+<script>
+const { checkMessage, checkCall, highlight } = window.ScamChecker;
+const results = [];
+function test(name, ok, detail) { results.push({ name, ok: !!ok, detail: ok ? "" : detail }); }
+const ids = (r) => r.signs.map((s) => s.id).join(", ") || "no signs";
+function expect(levels, text) {
+  const r = checkMessage(text);
+  test(`${levels.join(" or ")}: ${text}`, levels.includes(r.level), `got ${r.level} (${ids(r)})`);
+}
+function sign(id, wanted, text) {
+  const r = checkMessage(text);
+  test(`${wanted ? "has" : "no"} ${id}: ${text}`, r.signs.some((s) => s.id === id) === wanted, `got ${r.level} (${ids(r)})`);
+}
+
+// Scams that must get the strongest verdict
+[
+  "Please send me the verification code you just received",
+  "reply with your PIN to unlock your card",
+  "What’s the code you got?",
+  "If you do not reply with your PIN your account will be closed",
+  "Don't tell anyone, just send me the code",
+  "Do not delay, send your password now",
+  "Never mind the bank. Give me your card number",
+  "Pay the fine with iTunes cards",
+  "Your bank card has been blocked. Click here to verify your account",
+  "Final notice: pay your toll of 3.50 today to avoid a penalty http://toll-payment.top",
+  "Grandma I am in jail, please send money and dont tell mom",
+  "Give me the OTP that came to your phone",
+  "You need to transfer your savings to a safe account",
+  "Send 0.05 bitcoin to this wallet",
+  "Download TeamViewer so I can help you",
+  "Don't tell your bank about this payment",
+  "USPS: your package is on hold, unpaid shipping fee. usps.com-track.top/pay",
+  "Log in at http://paypa1.com to continue",
+  "Sign in: https://www.paypal.com.account-check.xyz/login",
+  "New statement: www.arnazon.com/orders",
+  "Netflix: update your payment at netfllix.com",
+  "Go to http://192.168.4.20/bank",
+  "Open https://google.com@badsite.example/login",
+  "Install this: http://files.example/update.apk",
+  "Log in at pаypal.com today", // Cyrillic a
+  "I recorded you through your webcam. Pay me or I send it to all your contacts",
+  "Guaranteed profit, double your money in a week"
+].forEach((t) => expect(["strong"], t));
+
+// Suspicious, but not certain
+[
+  "Hi mum this is my new number, save it",
+  "bit.ly/3xYz",
+  "Congratulations, you've won a holiday!",
+  "Send me your bank details and I'll pay you back for lunch",
+  "Can you get a gift card for Auntie's birthday?"
+].forEach((t) => expect(["some"], t));
+
+// Genuine messages that must stay clear
+[
+  "Your one-time code is 482913. Never share this code with anyone.",
+  "We will never ask for your PIN, password or code.",
+  "Our staff will never ask you to move your money to a safe account.",
+  "Don't share your password with anyone.",
+  "Can you send me the wifi password?",
+  "Send me a pin drop when you arrive",
+  "Call me asap",
+  "I'm going to work from home tomorrow",
+  "Your order has shipped. Track it at https://www.amazon.co.uk/orders",
+  "Your invoice is at https://www.paypal.com/activity",
+  "Recipe here: www.pineapple-kitchen.com/cake",
+  "The delivery will arrive within 2 hours",
+  "Lunch at 12.30? I'll bring the game e.g. cards or chess",
+  "Dinner was great.Thanks for coming",
+  "Your library item is on hold for you to collect",
+  "Can you call the plumber today? The tap is leaking",
+  "Reminder: your appointment is at 10.30 on Monday",
+  "I paid the rent and the electricity bill this morning",
+  "Your password was changed. If this was you, there is nothing to do.",
+  "You have been selected for an interview on Tuesday",
+  "Use code SAVE10 for ten percent off",
+  "Please bring your ID card to the exam",
+  "The shop is closed on Sunday, so buy milk today",
+  "Happy birthday! See you at the party tonight"
+].forEach((t) => expect(["none"], t));
+
+// Other languages are not called clear
+expect(["unknown"], "Привет, твоя посылка ждёт тебя на складе, оплати доставку");
+expect(["unknown"], "Votre colis est en attente, cliquez ici pour payer les frais");
+
+// Single signs
+sign("hidden-letters", true, "Your аccount is ready for you to see");
+sign("hidden-letters", true, "Your pay\u200Bment is ready for you");
+sign("hidden-letters", false, "Hi family 👨\u200D👩\u200D👧 see you soon");
+sign("link-brand", false, "https://login.microsoftonline.com/common");
+sign("link-brand", false, "Tax info: https://www.gov.uk/hmrc");
+sign("link-brand", true, "support@paypal-help.com wrote to you");
+
+sign("fee", true, "Pay the unpaid delivery fee of 1.99");
+
+// Text read from pictures
+{
+  const join = window.PictureReader.joinLines;
+  const same = (name, got, want) => test(`picture text: ${name}`, got === want, JSON.stringify(got));
+  same("joins wrapped sentences", join("Please send me the\nverification code now"), "Please send me the verification code now");
+  same("mends a cut web address", join("Pay the fee now at parcelgo-\nredelivery.example/pay"), "Pay the fee now at parcelgo-redelivery.example/pay");
+  same("keeps short lines apart", join("Mum\nThis is my new number, save it"), "Mum\nThis is my new number, save it");
+  same("keeps paragraphs apart", join("Hello there my friend\n\nSee you soon"), "Hello there my friend\n\nSee you soon");
+  same("fixes a lone I", join("Mum, | dropped it. |'m fine"), "Mum, I dropped it. I'm fine");
+}
+
+// Highlights
+{
+  const t = "Hi Mum’s friend… send me the 6-digit code now! Pay with bitcoin at paypa1.com";
+  const r = checkMessage(t);
+  const pieces = highlight(r.text, r.signs);
+  test("highlighted pieces rebuild the message exactly", pieces.map((p) => p.text).join("") === r.text, JSON.stringify(pieces));
+  test("every sign is highlighted", r.signs.every((s, i) => pieces.some((p) => p.signs.includes(i + 1))), JSON.stringify(pieces));
+  test("highlight lands on the link", pieces.some((p) => p.text === "paypa1.com"), JSON.stringify(pieces));
+}
+
+// Calls
+test("call: asked for code is strong", checkCall({ "c-secret": "yes" }).level === "strong", "");
+test("call: only unexpected is clear", checkCall({ "c-surprise": "yes" }).level === "none", "");
+test("call: unexpected and official is some", checkCall({ "c-surprise": "yes", "c-claims": "yes" }).level === "some", "");
+test("call: unsure is not clear", checkCall({ "c-secret": "unsure" }).level === "unknown", "");
+test("call: all no is clear", checkCall({ "c-secret": "no", "c-rush": "no" }).level === "none", "");
+
+// Practice messages agree with the checker
+test("20 practice messages", window.PRACTICE.length === 20, String(window.PRACTICE.length));
+window.PRACTICE.forEach((p) => expect(p.scam ? ["some", "strong"] : ["none"], p.text));
+
+// Long and awkward input stays quick
+{
+  const start = performance.now();
+  checkMessage("send me the pay ".repeat(1250)); checkMessage("a.".repeat(10000)); checkMessage("a-".repeat(10000)); checkMessage("not send ".repeat(2200));
+  const ms = Math.round(performance.now() - start);
+  test("20,000-character messages finish within 2 seconds", ms < 2000, `${ms} ms`);
+}
+["", " ", "👍", "???"].forEach((t) => { let ok = true; try { checkMessage(t); } catch (e) { ok = false; } test(`no crash on "${t}"`, ok, "threw"); });
+
+const failed = results.filter((r) => !r.ok);
+document.title = document.getElementById("summary").textContent =
+  failed.length ? `${failed.length} of ${results.length} tests failed` : `All ${results.length} tests passed`;
+[...failed, ...results.filter((r) => r.ok)].forEach((r) => {
+  const li = document.createElement("li");
+  li.className = r.ok ? "ok" : "fail";
+  li.textContent = r.name + (r.detail ? ` → ${r.detail}` : "");
+  document.getElementById("list").append(li);
+});
+window.testFailures = failed;
+</script>
+</body>
+</html>
