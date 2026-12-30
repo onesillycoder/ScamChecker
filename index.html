@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Blocks this page from contacting any other site. Its own site is allowed only for counting visits (analytics.js). -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'; form-action 'none'; img-src data: blob:; frame-src 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Paste a strange message and see its warning signs, in plain words.">
+<title>Is This a Scam?</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314213a'/%3E%3Crect x='5' y='14' width='22' height='12' fill='%23ffe14d'/%3E%3Ctext x='16' y='25' font-family='Segoe UI,Arial' font-size='22' font-weight='800' text-anchor='middle' fill='%2314213a' stroke='%23ffe14d' stroke-width='.6'%3E%3F%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#check">Is this a <span>scam?</span></a>
+    <nav aria-label="Main">
+      <a href="#check">Check</a>
+      <a href="#help">Get help</a>
+      <a href="#practice">Practice</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+  <noscript><p>This page needs JavaScript turned on to check messages.</p></noscript>
+
+  <section id="view-check" hidden>
+    <h1 id="check-title" tabindex="-1">Got a strange message?</h1>
+    <p class="lead" id="check-lead">Paste it or add a screenshot to see the warning signs. It stays on your device.</p>
+
+    <div class="choice" role="group" aria-label="What do you want to check?">
+      <button type="button" id="mode-message" aria-pressed="true">A message or link</button>
+      <button type="button" id="mode-call" aria-pressed="false">A phone call</button>
+    </div>
+
+    <form id="message-form" novalidate>
+      <div class="picture" id="picture" hidden>
+        <img id="picture-image" alt="The screenshot you added">
+        <div>
+          <p id="picture-status" role="status"></p>
+          <progress id="picture-progress" max="1"></progress>
+          <button class="quiet" type="button" id="picture-remove">Remove picture</button>
+        </div>
+      </div>
+      <label for="message">The message</label>
+      <textarea id="message" rows="7" maxlength="20000" spellcheck="false" autocomplete="off" autocapitalize="off"
+        aria-describedby="message-error" placeholder="Paste the text, a web address or a screenshot"></textarea>
+      <p class="error" id="message-error" role="alert"></p>
+      <div class="actions">
+        <button class="primary" type="submit">Check message</button>
+        <button class="quiet" type="button" id="add-picture">Add a screenshot</button>
+        <button class="quiet" type="button" id="example">Try an example</button>
+      </div>
+      <input type="file" id="picture-file" accept="image/*" hidden>
+      <p class="note">Don't open any links in it while you check.</p>
+    </form>
+
+    <form id="call-form" novalidate hidden>
+      <p class="note">If you are still on the call, it is OK to hang up now.</p>
+      <div id="questions"></div>
+      <p class="error" id="call-error" role="alert"></p>
+      <div class="actions"><button class="primary" type="submit">Check call</button></div>
+    </form>
+  </section>
+
+  <section id="view-result" hidden></section>
+
+  <section id="view-help" hidden>
+    <h1 tabindex="-1">What happened?</h1>
+    <p class="lead">This happens to careful people every day. Acting quickly helps, so start with step 1.</p>
+    <div class="topics" id="help-topics" role="group" aria-label="What happened?"></div>
+    <div id="help-steps" aria-live="polite"></div>
+  </section>
+
+  <section id="view-practice" hidden></section>
+</main>
+
+<footer class="wrap">
+  <p>This tool spots common warning signs. It can miss some, and it can never prove that a message is safe.</p>
+</footer>
+
+<script src="rules.js"></script>
+<script src="checker.js"></script>
+<script src="practice.js"></script>
+<script src="picture.js"></script>
+<script src="app.js"></script>
+<script src="analytics.js"></script>
+</body>
+</html>
