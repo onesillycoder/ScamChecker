@@ -14,10 +14,5 @@
   const script = document.createElement("script");
   script.defer = true;
   script.src = SCRIPT;
-  script.onload = () => {
-    const note = document.createElement("p");
-    note.textContent = "This site counts visits. It never sends the messages, pictures or answers you check.";
-    document.querySelector("footer").append(note);
-  };
   document.head.append(script);
 })();
