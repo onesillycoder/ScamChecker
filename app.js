@@ -389,6 +389,7 @@
 
   /* ---------- Start ---------- */
 
+  $("year").textContent = new Date().getFullYear(); // keeps the copyright current
   window.addEventListener("hashchange", () => show(true));
   show(false);
 })();
